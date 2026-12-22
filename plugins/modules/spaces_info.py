@@ -25,7 +25,6 @@ author: Mark Mercado (@mamercad)
 requirements:
   - pydo >= 0.1.3
   - azure-core >= 1.26.1
-  - boto3 >= 1.28.53
 
 options:
   name:
@@ -89,7 +88,7 @@ spaces:
     region: nyc3
     space_url: https://my-do-space.nyc3.digitaloceanspaces.com
 error:
-  description: DigitalOcean Spaces boto response metadata.
+  description: DigitalOcean Spaces response metadata.
   returned: failure
   type: dict
   sample:

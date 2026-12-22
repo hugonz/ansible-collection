@@ -1,0 +1,2 @@
+minor_changes:
+  - Remove the global boto3 requirement and use Python's standard library for the Spaces S3 requests in the ``space`` and ``spaces_info`` modules.

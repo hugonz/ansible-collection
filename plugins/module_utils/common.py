@@ -273,15 +273,6 @@ class DigitalOceanReqs:
     else:
         HAS_PYDO_LIBRARY = True
 
-    HAS_BOTO3_LIBRARY = False
-    BOTO3_LIBRARY_IMPORT_ERROR = None
-    try:
-        import boto3  # pylint: disable=unused-import
-
-        HAS_BOTO3_LIBRARY = True
-    except ImportError:
-        BOTO3_LIBRARY_IMPORT_ERROR = traceback.format_exc()
-
 
 class DigitalOceanCommonModule(DigitalOceanReqs):
     def __init__(self, module):
@@ -292,9 +283,6 @@ class DigitalOceanCommonModule(DigitalOceanReqs):
 
         if DigitalOceanReqs.PYDO_LIBRARY_IMPORT_ERROR:
             module.fail_json(msg=missing_required_lib("pydo"))
-
-        if DigitalOceanReqs.BOTO3_LIBRARY_IMPORT_ERROR:
-            module.fail_json(msg=missing_required_lib("boto3"))
 
         self.module_override_options = module.params.get("module_override_options")
         self.client_options = {"token": module.params.get("token")}
