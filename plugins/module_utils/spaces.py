@@ -33,21 +33,26 @@ class Spaces(DigitalOceanCommonModule):
         self.aws_secret_access_key = module.params.get("aws_secret_access_key")
         self.endpoint_url = f"https://{self.region}.{Spaces.SPACES_TLD}"
 
-    def _request(self, method, bucket=None):
-        """Send one S3-compatible request signed with AWS Signature Version 4."""
+    def _signed_request_parts(
+        self, method, bucket=None, object_key=None, payload_hash=None
+    ):
+        """Build a SigV4-signed URL and headers for an S3-compatible request."""
         if not self.aws_access_key_id or not self.aws_secret_access_key:
             raise ValueError(
                 "aws_access_key_id and aws_secret_access_key are required for Spaces operations"
             )
 
         path = "/" if bucket is None else "/" + quote(bucket, safe="-_.~")
+        if object_key is not None:
+            path += "/" + quote(object_key, safe="/-_.~")
         url = self.endpoint_url + path
         parsed_url = urlsplit(url)
         host = parsed_url.netloc
         now = datetime.now(timezone.utc)
         amz_date = now.strftime("%Y%m%dT%H%M%SZ")
         date_stamp = now.strftime("%Y%m%d")
-        payload_hash = hashlib.sha256(b"").hexdigest()
+        if payload_hash is None:
+            payload_hash = hashlib.sha256(b"").hexdigest()
         canonical_headers = (
             f"host:{host}\n"
             f"x-amz-content-sha256:{payload_hash}\n"
@@ -85,14 +90,19 @@ class Spaces(DigitalOceanCommonModule):
             f"{Spaces.ALGORITHM} Credential={self.aws_access_key_id}/{credential_scope}, "
             f"SignedHeaders={signed_headers}, Signature={signature}"
         )
+        return url, {
+            "Authorization": authorization,
+            "x-amz-content-sha256": payload_hash,
+            "x-amz-date": amz_date,
+        }
+
+    def _request(self, method, bucket=None):
+        """Send one S3-compatible request signed with AWS Signature Version 4."""
+        url, headers = self._signed_request_parts(method, bucket)
         request = Request(
             url,
             data=b"" if method == "PUT" else None,
-            headers={
-                "Authorization": authorization,
-                "x-amz-content-sha256": payload_hash,
-                "x-amz-date": amz_date,
-            },
+            headers=headers,
             method=method,
         )
         try:

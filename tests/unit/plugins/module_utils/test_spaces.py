@@ -115,6 +115,21 @@ def test_request_escapes_bucket_path(bucket, expected_path):
     assert urlopen.call_args.args[0].full_url.endswith(expected_path)
 
 
+def test_signed_request_parts_signs_object_path_and_content_hash():
+    spaces = make_spaces()
+    payload_hash = "a" * 64
+
+    url, headers = spaces._signed_request_parts(
+        "PUT", "my-space", "folder/file name.bin", payload_hash
+    )
+
+    assert url == (
+        "https://nyc3.digitaloceanspaces.com/my-space/folder/file%20name.bin"
+    )
+    assert headers["x-amz-content-sha256"] == payload_hash
+    assert "Signature=" in headers["Authorization"]
+
+
 @pytest.mark.parametrize("missing", ["access", "secret", "both"])
 def test_request_requires_both_credentials(missing):
     spaces = make_spaces()
